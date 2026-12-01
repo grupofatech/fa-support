@@ -204,3 +204,16 @@ that the complete native/Flutter build succeeds on a clean hosted runner.
 Native dependency preparation, SDK provisioning, license review, integrated
 security tests and complete production packaging are still required.
 The second hosted run (46714549955) passed source tests and inert MSI smoke.
+
+### Hosted Windows build preparation
+
+A separate manually dispatched workflow provisions Rust 1.75.0 into a
+fresh runner directory, verifies the Flutter 3.24.5 archive and exact
+revision, applies the versioned SDK and hbb_common patches, verifies the
+LLVM installer digest without executing it, checks out the pinned vcpkg
+registry and resolves the native dependency plan with --dry-run. The
+rustup and vcpkg executables are hash-checked before use. No binary cache
+is used. The workflow remains restricted to the pinned checkout action,
+read-only repository permissions and GitHub-hosted Windows. It does not
+install native dependencies, build the application, execute the product,
+sign or publish artifacts. The full client build remains a separate gate.

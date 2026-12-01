@@ -9,7 +9,7 @@
                       "flutter/ios/Runner/bridge_generated.h":  "a36ca78f8388bfe8dee8fb479c1b6154f5e71466a993591607fb2e98be96c0ca",
                       "fa-support/patches/flutter-3.24.5-dropdown-menu.patch":  "7663824d8d728990a49e7a43e081fd1269f536a10987b576ba8f0bb766d2c759",
                       "fa-support/patches/hbb-common-app-name.patch":  "b6703bacb97103f73825b2d235f81f150886418d48552410c88454cae151d5f6",
-                      "fa-support/windows-build-inputs.json":  "369870af1d158b3165c7baf027ff7f55ec3963c1c9405879fb42b8664a868fa9",
+                      "fa-support/windows-build-inputs.json":  "d4aef72997141e9fabfeb91815caf79e6105e707584130ce55fd904e13b7aac0",
                       "Cargo.lock":  "a44cab70294f51e1a52f0cf363d28c458aa15dd954dcc6693b5784f8fac9a2ad",
                       "flutter/pubspec.lock":  "e4f87b5c7a0d9217ad0589dc9e60fb39b277f8bd1744ab663f06902e852c1008",
                       "vcpkg.json":  "76d14241ec7f6adfba265a217f3b9c27adf47ed8c600085615756934fc155ef3"

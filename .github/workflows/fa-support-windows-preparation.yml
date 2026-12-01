@@ -1,0 +1,18 @@
+name: F A Support Windows build preparation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare-windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Prepare pinned toolchain and native dependency plan
+        shell: powershell
+        run: |
+          .\fa-support\Prepare-WindowsBuildInputs.ps1 -Output (Join-Path $env:RUNNER_TEMP 'fa-build')
