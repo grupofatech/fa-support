@@ -55,3 +55,19 @@ previous minimal Flutter resource and Rust portable resource test executables.
 This is not a complete installer build, not a signed artifact, and not
 distribution admission. General installer source and packaging integration,
 security review, dependency inventory and full build remain pending.
+
+### Installer integration evidence
+
+The complete laboratory C# helper source was compiled with generated
+assembly metadata, preserving its existing laboratory admission controls.
+A separate copy of the laboratory MSI received generated Property values,
+a distinct package code and an unconditional installation block. Read-only
+checks confirmed the embedded cabinet and icon matched the original.
+The resulting metadata gate passed using those two artifacts and the
+previous minimal PE resource tests. Neither installer was executed or
+distributed; the original artifacts were preserved.
+
+The laboratory helper and MSI are not yet the complete corresponding public
+packaging source. General installation remains disabled. Elevated payload
+integrity, staging, IPC authorization, rollback and clean-Windows tests
+remain release-blocking requirements. See the downstream security policy.
