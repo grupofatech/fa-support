@@ -22,3 +22,14 @@ source, third-party inventory, version metadata and privacy/security review
 are still being prepared. No signed public artifact or SignPath approval is
 claimed. Do not treat upstream workflows or any local test artifact as the
 official F A Support release pipeline.
+
+## Windows release identity
+
+The single Windows version/brand source is windows-release.h. The proposed
+development version is 0.1.0, independent of the upstream RustDesk 1.5.3
+protocol and Cargo/Flutter versions, which remain unchanged. The Flutter PE
+resource and portable Rust build script consume this identity. The eventual
+MSI ProductVersion and installer assembly version must consume it too.
+Keep upstream copyright notices and use the institutional company only for
+the derived product metadata; this does not imply Authenticode trust.
+No installer is admitted by this metadata change.
