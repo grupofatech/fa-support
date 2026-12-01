@@ -71,3 +71,51 @@ The laboratory helper and MSI are not yet the complete corresponding public
 packaging source. General installation remains disabled. Elevated payload
 integrity, staging, IPC authorization, rollback and clean-Windows tests
 remain release-blocking requirements. See the downstream security policy.
+
+## Source dependency inventory
+
+Run with Python 3.11 or newer, from the repository root:
+
+    python fa-support/inventory_dependencies.py --output build/source-dependencies.json
+    python -m unittest discover -s fa-support -p "test_*.py"
+
+An optional --cargo-cache argument points to an existing Cargo registry
+source directory for declared license metadata. This does not authenticate
+the cache or establish license compatibility. Missing licenses remain null.
+The inventory includes three Cargo lockfiles, Flutter's lockfile, vcpkg
+declarations and baseline, Python requirements and pinned submodules.
+It includes all locked targets, not just the Windows build graph.
+
+At the G5-35 baseline, the source inventory contained 1,159 distinct
+Cargo package/version/source entries, 213 Flutter packages and nine
+distinct vcpkg dependency names. Local Cargo manifests provided declared
+licenses for 973 entries; 186 remained without a declaration in this
+inventory. This is not license clearance or a release binary SBOM.
+The portable Python brotli requirement is not yet pinned. Native transitive
+dependencies, Flutter licenses, redistributables, package contents and
+actual Windows build inputs still require reconciliation.
+
+### Packaging source boundary
+
+The public snapshot contains upstream portable packer and MSI authoring
+sources. The downstream laboratory MSI was instead built using a separate
+table generator, cabinet creation, MSI table import, VM-scoped conditions,
+branding and helper compilation. Its corresponding packaging chain is
+not yet published in full. Do not use the upstream MSI custom actions as
+a substitute for the reviewed downstream installer.
+
+Before admitting a release, parameterize downstream payload, manifest,
+identity and output inputs; remove machine-specific build paths from the
+public scripts, retain default-deny installation admission, verify
+third-party license notices and produce a build-specific SBOM. Never
+publish internal laboratory machine identifiers, credentials or unsigned
+test artifacts as a release.
+
+SignPath's published terms require an already released project in the
+form to be signed, verifiable source builds, manual signing approval,
+consistent product metadata, privacy and code signing policies, and MFA.
+Its GitHub integration requires GitHub-hosted agents for OSS signing
+workflow jobs. No application, certificate or signing approval is claimed.
+
+References: https://signpath.org/terms.html and
+https://docs.signpath.io/trusted-build-systems/github .
