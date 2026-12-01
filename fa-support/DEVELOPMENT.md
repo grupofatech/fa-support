@@ -217,3 +217,13 @@ is used. The workflow remains restricted to the pinned checkout action,
 read-only repository permissions and GitHub-hosted Windows. It does not
 install native dependencies, build the application, execute the product,
 sign or publish artifacts. The full client build remains a separate gate.
+
+### Complete vcpkg registry history
+
+Run 46727150837 verified the Rust, Flutter, LLVM and vcpkg downloads, but
+the partial registry clone attempted lazy retrieval of historical port
+blobs for amd-amf and ffnvcodec. DNS resolution of github.com failed at
+that point. The preparation workflow now uses an unfiltered, non-shallow
+registry clone with the same pinned checkout, and validates the Git tree
+and each blob of each version override before dependency resolution.
+No dependency versions, digest checks or release gates are relaxed.
