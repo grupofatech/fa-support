@@ -20,12 +20,15 @@ import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import '../widgets/fa_support_install_ux.dart';
 
 class OnlineStatusWidget extends StatefulWidget {
-  const OnlineStatusWidget({Key? key, this.onSvcStatusChanged})
+  const OnlineStatusWidget(
+      {Key? key, this.onSvcStatusChanged, this.faSupportPreview = false})
       : super(key: key);
 
   final VoidCallback? onSvcStatusChanged;
+  final bool faSupportPreview;
 
   @override
   State<OnlineStatusWidget> createState() => _OnlineStatusWidgetState();
@@ -65,6 +68,62 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.faSupportPreview) {
+      return Obx(() {
+        final ready = !_svcStopped.value &&
+            stateGlobal.svcStatus.value == SvcStatus.ready;
+        final connecting = !_svcStopped.value &&
+            stateGlobal.svcStatus.value == SvcStatus.connecting;
+        final color = ready
+            ? const Color(0xFF16803D)
+            : connecting
+                ? const Color(0xFFB45309)
+                : const Color(0xFFB91C1C);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final textColor = dark
+            ? (ready ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A))
+            : color;
+        return Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: ready && !dark
+                  ? const Color(0xFFD5F3DD)
+                  : color.withOpacity(dark ? .22 : .10),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: color),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(ready ? Icons.check_circle : Icons.info_outline,
+                    color: textColor),
+                const SizedBox(width: 8),
+                Flexible(
+                    child: Text(
+                        ready
+                            ? 'Pronto para atendimento'
+                            : _svcStopped.value
+                                ? translate('Service is not running')
+                                : connecting
+                                    ? faSupportStatusLabel(translate('connecting_status'))
+                                    : faSupportStatusLabel(translate('not_ready_status')),
+                        style: TextStyle(
+                            color: textColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 17))),
+                if (_svcStopped.value)
+                  TextButton(
+                      onPressed: () async {
+                        await start_service(true);
+                      },
+                      child: Text(translate('Start service'))),
+              ],
+            ),
+          ),
+        );
+      });
+    }
     final isIncomingOnly = bind.isIncomingOnly();
     startServiceWidget() => Offstage(
           offstage: !_svcStopped.value,
@@ -612,8 +671,8 @@ class _ConnectionPageState extends State<ConnectionPage>
                                         () => onConnect(isTcpTunneling: true)
                                       ),
                                   ]
-                                      .map<MenuEntryBase<String>>(
-                                          (e) => MenuEntryButton<String>(
+                                      .map<MenuEntryBase<String>>((e) =>
+                                          MenuEntryButton<String>(
                                             childBuilder: (TextStyle? style) =>
                                                 Text(
                                               translate(e.$1),

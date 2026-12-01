@@ -620,7 +620,9 @@ class _DesktopTabState extends State<DesktopTab>
                               .then((value) => stateGlobal.setMaximized(value));
                         }
                       }
-                    : (isIncomingHomePage ? () {} : null), // Keep tap recognizer for Windows touch.
+                    : (isIncomingHomePage
+                        ? () {}
+                        : null), // Keep tap recognizer for Windows touch.
                 onPanStart: (_) => startDragging(isMainWindow),
                 onPanCancel: () {
                   // We want to disable dragging of the tab area in the tab bar.
@@ -646,12 +648,24 @@ class _DesktopTabState extends State<DesktopTab>
                       child: Row(children: [
                         Offstage(
                           offstage: !showLogo,
-                          child: loadIcon(16),
+                          child: const bool.fromEnvironment(
+                                      'FA_SUPPORT_G3_PREVIEW') &&
+                                  isMainWindow
+                              ? ClipOval(
+                                  child: Image.asset(
+                                      'assets/fa_support_institutional.png',
+                                      width: 18,
+                                      height: 18))
+                              : loadIcon(16),
                         ),
                         Offstage(
                             offstage: !showTitle,
-                            child: const Text(
-                              "RustDesk",
+                            child: Text(
+                              const bool.fromEnvironment(
+                                          'FA_SUPPORT_G3_PREVIEW') &&
+                                      isMainWindow
+                                  ? 'F A Support'
+                                  : 'RustDesk',
                               style: TextStyle(fontSize: 13),
                             ).marginOnly(left: 2))
                       ]).marginOnly(

@@ -3,7 +3,7 @@
 F A Support is an independent open-source remote assistance client under development by Grupo F A Tec, based on [RustDesk](https://github.com/rustdesk/rustdesk), licensed under AGPL-3.0. It is not an official RustDesk release.
 
 ## Status
-This public fork is being prepared for publication of the modified source and verifiable build instructions. No F A Support public binary release or signing service approval is claimed at this stage. The current upstream code must not be mistaken for the customized F A Support build.
+The development branch contains the modified Windows client source with a pinned submodule patch. See [development instructions and limitations](fa-support/DEVELOPMENT.md). General installation, complete packaging and release build verification remain pending. No public F A Support binary release or signing service approval is claimed.
 
 ## Intended scope
 Windows remote assistance with explicit local consent, user-visible session controls and an installer/uninstaller. Actual security and privacy behavior must be verified before release. No institutional infrastructure, customer data or credentials are included in the public project.

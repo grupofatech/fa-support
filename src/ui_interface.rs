@@ -99,6 +99,16 @@ pub fn get_id() -> String {
 
 #[inline]
 pub fn goto_install() {
+    #[cfg(windows)]
+    if crate::get_app_name() == "FASupport" {
+        std::thread::spawn(|| {
+            if let Err(err) = crate::platform::windows::open_fa_support_installer() {
+                log::warn!("F A Support installer refused: {err:#}");
+                crate::platform::windows::message_box("Instalacao nao concluida. Verifique a disponibilidade do instalador institucional.!");
+            }
+        });
+        return;
+    }
     allow_err!(crate::run_me(vec!["--install"]));
     std::process::exit(0);
 }

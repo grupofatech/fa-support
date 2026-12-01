@@ -13,6 +13,12 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import '../widgets/fa_support_brand.dart';
+import '../widgets/fa_support_access.dart';
+import '../widgets/fa_support_client_surface.dart';
+import '../widgets/fa_support_contact.dart';
+import '../widgets/fa_support_install_policy.dart';
+import '../widgets/fa_support_install_ux.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -58,6 +64,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (const bool.fromEnvironment('FA_SUPPORT_G3_PREVIEW') &&
+        !bind.isOutgoingOnly()) {
+      return _buildBlock(child: buildFaSupportHome(context));
+    }
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(
         child: Row(
@@ -78,6 +88,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
+    const preview = bool.fromEnvironment('FA_SUPPORT_G3_PREVIEW');
+    final showBrand = preview && !isOutgoingOnly;
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
       if (bind.isCustomClient())
@@ -87,29 +99,41 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ),
       Align(
         alignment: Alignment.center,
-        child: loadLogo(),
+        child: showBrand
+            ? const Padding(
+                padding: EdgeInsets.all(8), child: FaSupportBrandHeader())
+            : loadLogo(),
       ),
       buildTip(context),
-      if (!isOutgoingOnly) buildIDBoard(context),
+      if (!isOutgoingOnly && !showBrand) buildIDBoard(context),
+      if (showBrand) buildFaSupportAccess(context),
       if (!isOutgoingOnly) buildPasswordBoard(context),
-      FutureBuilder<Widget>(
-        future: Future.value(
-            Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
-        builder: (_, data) {
-          if (data.hasData) {
-            if (isIncomingOnly) {
-              if (isInHomePage()) {
-                Future.delayed(Duration(milliseconds: 300), () {
-                  _updateWindowSize();
-                });
+      if (showBrand)
+        const Padding(padding: EdgeInsets.all(8), child: FaSupportActions()),
+      if (showBrand)
+        const Padding(
+            padding: EdgeInsets.all(8),
+            child:
+                Text("Prévia de homologação - Baseado em RustDesk (AGPL-3.0)")),
+      if (!showBrand)
+        FutureBuilder<Widget>(
+          future: Future.value(
+              Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
+          builder: (_, data) {
+            if (data.hasData) {
+              if (isIncomingOnly) {
+                if (isInHomePage()) {
+                  Future.delayed(Duration(milliseconds: 300), () {
+                    _updateWindowSize();
+                  });
+                }
               }
+              return data.data!;
+            } else {
+              return const Offstage();
             }
-            return data.data!;
-          } else {
-            return const Offstage();
-          }
-        },
-      ),
+          },
+        ),
     ];
     if (isIncomingOnly) {
       children.addAll([
@@ -129,20 +153,27 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: isIncomingOnly ? 280.0 : 200.0,
+        width: isIncomingOnly ? 280.0 : (showBrand ? 320.0 : 200.0),
         color: Theme.of(context).colorScheme.background,
         child: Stack(
           children: [
             Column(
               children: [
-                SingleChildScrollView(
-                  controller: _leftPaneScrollController,
-                  child: Column(
-                    key: _childKey,
-                    children: children,
+                if (showBrand)
+                  Expanded(
+                      child: SingleChildScrollView(
+                    controller: _leftPaneScrollController,
+                    child: Column(key: _childKey, children: children),
+                  ))
+                else
+                  SingleChildScrollView(
+                    controller: _leftPaneScrollController,
+                    child: Column(
+                      key: _childKey,
+                      children: children,
+                    ),
                   ),
-                ),
-                Expanded(child: Container())
+                if (!showBrand) Expanded(child: Container())
               ],
             ),
             if (isOutgoingOnly)
@@ -174,6 +205,152 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               )
           ],
         ),
+      ),
+    );
+  }
+
+  FaSupportInstallPolicy get _faInstallPolicy => FaSupportInstallPolicy(
+        windows: isWindows,
+        installed: isWindows && bind.mainIsInstalled(),
+        disabled: !isWindows || bind.isDisableInstallation(),
+        nativeName: bind.mainGetAppNameSync(),
+        consentGate:
+            const bool.fromEnvironment('FA_SUPPORT_G4_CONSENT_VERIFIED'),
+        installGate: const bool.fromEnvironment('FA_SUPPORT_G5_INSTALL_HML'),
+      );
+
+  bool get _faInstallCanOpen => _faInstallPolicy.canOpen;
+  bool _faInstallPromptOpen = false;
+
+  Future<void> _openFaInstall() async {
+    if (!_faInstallCanOpen || _faInstallPromptOpen) return;
+    _faInstallPromptOpen = true;
+    try {
+      final confirmed = await confirmFaSupportInstallation(context);
+      if (!mounted || !confirmed || !_faInstallCanOpen) return;
+      await rustDeskWinManager.closeAllSubWindows();
+      if (!mounted || !_faInstallCanOpen) return;
+      bind.mainGotoInstall();
+    } finally {
+      _faInstallPromptOpen = false;
+    }
+  }
+
+  Widget buildFaSupportHome(BuildContext context) {
+    final model = gFFI.serverModel;
+    final installPolicy = _faInstallPolicy;
+    return FaSupportClientSurface(
+      onRequest: () => showFaSupportContact(
+          context, FaSupportContactKind.request, model.serverId.text),
+      onSchedule: () => showFaSupportContact(
+          context, FaSupportContactKind.schedule, model.serverId.text),
+      status: const OnlineStatusWidget(faSupportPreview: true),
+      access: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: model.serverId,
+        builder: (context, value, _) {
+          if (value.text.trim().isNotEmpty &&
+              !RegExp(r'^[0-9]+(?: +[0-9]+)*$').hasMatch(value.text.trim())) {
+            return buildIDBoard(context);
+          }
+          return FaSupportAccessCard(id: model.serverId);
+        },
+      ),
+      showInstall: installPolicy.visible,
+      onInstall: _faInstallCanOpen ? _openFaInstall : null,
+      warning: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          buildPresetPasswordWarning(),
+          if (systemError.isNotEmpty) Text(systemError),
+        ],
+      ),
+      onTechnical: () => showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Configurações de homologação'),
+          content: SizedBox(
+            width: 360,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  buildPasswordBoard(dialogContext),
+                  if (isWindows && !bind.mainIsInstalled())
+                    Text(translate('install_tip')),
+                  const Text(
+                      'Prévia experimental: não instalar nem atualizar. Política de autorização ainda em homologação.'),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            if (!bind.isDisableSettings())
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  DesktopTabPage.onAddSetting();
+                },
+                child: const Text('Configurações avançadas'),
+              ),
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Fechar')),
+          ],
+        ),
+      ),
+      onLicense: () => showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Licença e código-fonte'),
+          content: const Text(
+              'F A Support é uma prévia derivada de RustDesk 1.5.3, sob AGPL-3.0. Código original: github.com/rustdesk/rustdesk. As alterações estão versionadas no repositório grupofatech/fa-support; acesso público à fonte correspondente deve ser disponibilizado antes da distribuição.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Fechar')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildFaSupportAccess(BuildContext context) {
+    final model = gFFI.serverModel;
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [buildPopupMenu(context)],
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: model.serverId,
+            builder: (context, value, _) {
+              // Preserve native handling of nonnumeric/custom IDs.
+              if (!RegExp(r'^[0-9]+(?: +[0-9]+)*$')
+                  .hasMatch(value.text.trim())) {
+                return buildIDBoard(context);
+              }
+              return FaSupportAccessCard(id: model.serverId);
+            },
+          ),
+          Obx(() {
+            final status = stateGlobal.svcStatus.value;
+            final stopped = svcStopped.value;
+            return Text(stopped
+                ? translate("Service is not running")
+                : status == SvcStatus.ready
+                    ? translate('Ready')
+                    : status == SvcStatus.connecting
+                        ? translate("connecting_status")
+                        : translate("not_ready_status"));
+          }),
+          if (systemError.isNotEmpty) Text(systemError),
+          if (isWindows && !bind.mainIsInstalled())
+            Text(translate('install_tip')),
+          const Text('Prévia: não instalar nem atualizar nesta versão.'),
+        ],
       ),
     );
   }
@@ -699,6 +876,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void initState() {
     super.initState();
+    if (const bool.fromEnvironment('FA_SUPPORT_G3_PREVIEW')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Get.changeThemeMode(ThemeMode.light);
+      });
+    }
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
@@ -769,7 +951,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
     bool isChattyMethod(String methodName) {
       switch (methodName) {
-        case kWindowBumpMouse: return true;
+        case kWindowBumpMouse:
+          return true;
       }
 
       return false;
@@ -778,7 +961,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     rustDeskWinManager.setMethodHandler((call, fromWindowId) async {
       if (!isChattyMethod(call.method)) {
         debugPrint(
-          "[Main] call ${call.method} with args ${call.arguments} from window $fromWindowId");
+            "[Main] call ${call.method} with args ${call.arguments} from window $fromWindowId");
       }
       if (call.method == kWindowMainWindowOnTop) {
         windowOnTop(null);
@@ -807,9 +990,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           loginMethod: call.arguments['loginMethod'] ?? '',
         );
       } else if (call.method == kWindowBumpMouse) {
-        return RdPlatformChannel.instance.bumpMouse(
-          dx: call.arguments['dx'],
-          dy: call.arguments['dy']);
+        return RdPlatformChannel.instance
+            .bumpMouse(dx: call.arguments['dx'], dy: call.arguments['dy']);
       } else if (call.method == kWindowEventMoveTabToNewWindow) {
         final args = call.arguments.split(',');
         int? windowId;

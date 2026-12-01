@@ -101,6 +101,11 @@ pub(crate) mod installer_files;
 mod installer_handoff;
 mod installer_shell;
 mod verified_update;
+mod fa_support_installer;
+
+pub fn open_fa_support_installer() -> ResultType<()> {
+    fa_support_installer::install_from_local_ui()
+}
 mod msi_registry;
 pub(crate) use acl::current_process_user_sid_string;
 pub use acl::{
@@ -1348,6 +1353,10 @@ fn get_subkey(name: &str, wow: bool) -> String {
 
 fn get_valid_subkey() -> String {
     let app_name = crate::get_app_name();
+    // The institutional client must never discover legacy RustDesk products.
+    if app_name == "FASupport" {
+        return get_subkey(&app_name, false);
+    }
     let subkey = format!("{HKLM_PREFIX}Software\\{app_name}\\InstallState\\{app_name}");
     if !get_reg_of(&subkey, "InstallLocation").is_empty() {
         return subkey;
@@ -1626,6 +1635,10 @@ fn get_after_install(
 }
 
 pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {
+    // G5 identity-only candidate; do not execute the legacy privileged installer.
+    if crate::get_app_name() == "FASupport" {
+        bail!("F A Support installer has not been admitted for homologation");
+    }
     // MSI and EXE installations use different registry layouts, so MSI-to-EXE upgrades are not supported.
     let (installed_subkey, _, _, _) = get_install_info();
     if get_windows_installer_state(&installed_subkey)? == Some(true) {
@@ -1912,6 +1925,9 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
 }
 
 pub fn uninstall_me(kill_self: bool) -> ResultType<()> {
+    if crate::get_app_name() == "FASupport" {
+        bail!("F A Support uninstaller has not been admitted for homologation");
+    }
     if is_self_service_running() {
         // This CLI entry is synchronous. Portable builds reuse the retained user configuration.
         let result = tokio::runtime::Builder::new_current_thread()
@@ -1995,7 +2011,14 @@ pub fn add_recent_document(path: &str) {
 }
 
 pub fn is_installed() -> bool {
-    let (_, _, _, exe) = get_install_info();
+    let (subkey, path, _, exe) = get_install_info();
+    if crate::get_app_name() == "FASupport" {
+        let recorded = get_reg_of(&subkey, "InstallLocation");
+        if recorded.is_empty() || !recorded.trim_end_matches('\\').eq_ignore_ascii_case(&get_default_install_path()) || !path.eq_ignore_ascii_case(&get_default_install_path()) {
+            return false;
+        }
+        return std::fs::symlink_metadata(exe).map(|m| m.is_file() && !m.file_type().is_symlink()).unwrap_or(false);
+    }
     std::fs::metadata(exe).is_ok()
 }
 

@@ -235,6 +235,15 @@ pub fn core_main() -> Option<CoreMainAction> {
         #[cfg(windows)]
         {
             use crate::platform;
+            if crate::get_app_name() == "FASupport" && [
+                "--uninstall", "--update", "--after-install", "--before-uninstall",
+                "--silent-install", "--uninstall-cert", "--install-idd",
+                "--uninstall-amyuni-idd", "--install-remote-printer",
+                "--uninstall-remote-printer", "--install-service", "--uninstall-service",
+            ].contains(&args[0].as_str()) {
+                log::warn!("F A Support G5 lifecycle command not admitted");
+                return None;
+            }
             if args[0] == "--uninstall" {
                 if let Err(err) = platform::uninstall_me(true) {
                     log::error!("Failed to uninstall: {}", err);

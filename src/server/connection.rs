@@ -76,6 +76,8 @@ use crate::virtual_display_manager;
 pub type Sender = mpsc::UnboundedSender<(Instant, Arc<Message>)>;
 
 mod trusted_devices;
+#[cfg(windows)]
+mod fa_local_approval;
 
 const FAILURE_IDX_ID_WHITELIST: usize = 2;
 // How long a rejection counts, so also how long a blocked address stays blocked. Longer
@@ -450,6 +452,8 @@ pub struct Connection {
     tx_post_seq: mpsc::UnboundedSender<(String, Value)>,
     conn_audit_primary_auth: ConnAuditPrimaryAuth,
     conn_audit_two_factor: ConnAuditTwoFactor,
+    #[cfg(windows)]
+    fa_local_approval: fa_local_approval::LocalApproval,
     // Tracks read job IDs delegated to CM process.
     // When a read job is delegated to CM (via FS::ReadFile), the job id is added here.
     // Used to filter stale responses (FileBlockFromCM, FileReadDone, etc.) for
@@ -662,6 +666,8 @@ impl Connection {
             terminal_generic_service: None,
             conn_audit_primary_auth: ConnAuditPrimaryAuth::None,
             conn_audit_two_factor: ConnAuditTwoFactor::None,
+            #[cfg(windows)]
+            fa_local_approval: fa_local_approval::LocalApproval::default(),
         };
         let addr = hbb_common::try_into_v4(addr);
         if !conn.on_open(addr).await {
@@ -753,6 +759,11 @@ impl Connection {
                 Some(data) = rx_from_cm.recv() => {
                     match data {
                         ipc::Data::Authorize => {
+                            #[cfg(windows)]
+                            if !conn.authorized && !conn.fa_local_approval.grant(conn.login_scope) {
+                                conn.on_close("Connection not allowed", true).await;
+                                break;
+                            }
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
                             conn.require_2fa.take();
@@ -1852,6 +1863,11 @@ impl Connection {
     async fn send_logon_response_and_keep_alive(&mut self) -> bool {
         if self.authorized {
             return true;
+        }
+        #[cfg(windows)]
+        if !self.fa_local_approval.consume(self.login_scope) {
+            self.send_login_error("Connection not allowed").await;
+            return false;
         }
         if self.require_2fa.is_some() && !self.is_recent_session(true) && !self.from_switch {
             self.require_2fa.as_ref().map(|totp| {
@@ -3016,6 +3032,30 @@ impl Connection {
                 self.try_start_cm_ipc();
             }
 
+            // Windows F A Support candidate: require fresh local consent, never
+            // authorize based on credentials, cached sessions or trusted devices.
+            #[cfg(windows)]
+            {
+                if self.terminal || crate::platform::is_prelogin() || crate::platform::is_locked() {
+                    self.send_login_error("Connection not allowed").await;
+                    return false;
+                }
+                if let Some(scope) = self.login_scope {
+                    if !self.fa_local_approval.offer(scope) {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+                self.try_start_cm(lr.my_id, lr.my_name, false);
+                if hbb_common::get_version_number(&lr.version) >= hbb_common::get_version_number("1.2.0") {
+                    self.send_login_error(crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS).await;
+                }
+                return true;
+            }
+
+            #[cfg(not(windows))]
+            {
             // https://github.com/rustdesk/rustdesk-server-pro/discussions/646
             // `is_logon` is used to check login with `OPTION_ALLOW_LOGON_SCREEN_PASSWORD` == "Y".
             // `is_logon_ui()` is a fallback for logon UI detection on Windows.
@@ -3094,6 +3134,7 @@ impl Connection {
                     self.try_start_cm(lr.my_id, lr.my_name, self.authorized);
                 }
             }
+            }
         } else if let Some(message::Union::Auth2fa(tfa)) = msg.union {
             // A 2FA response may arrive after click authorization has completed.
             // Ignore it unless this connection is still waiting for the response.
@@ -3146,7 +3187,12 @@ impl Connection {
                 }
             }
         } else if let Some(message::Union::SwitchSidesResponse(_s)) = msg.union {
-            #[cfg(feature = "flutter")]
+            #[cfg(windows)]
+            {
+                self.send_login_error("Connection not allowed").await;
+                return false;
+            }
+            #[cfg(all(not(windows), feature = "flutter"))]
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(lr) = _s.lr.clone().take() {
                 SWITCH_SIDES_UUID
