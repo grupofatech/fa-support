@@ -260,3 +260,18 @@ corresponding-source obligations, fonts, other components, and actual
 clean-runner build evidence must be reviewed before distribution. A local
 cache and matching names/versions do not prove provenance or complete
 binary-to-source correspondence.
+
+### Native compiler environment correction
+
+Run 46741664875 installed the native dependency plan, passed the native
+inventory gate and compiled the virtual display library. The main Rust
+library failed when hwcodec selected Visual Studio's bundled vcpkg root
+after vcvars64 initialization, rather than the verified isolated root.
+The build batch now reasserts the isolated toolchain environment after
+vcvars64, uses the absolute pinned Cargo executable, and checks the
+required FFmpeg headers and static library before compiling.
+Provisioning explicitly installs and checks rustfmt 1.7.0-stable.
+A local mock vcvars batch intentionally overwrote the vcpkg root and
+triplet; the generated build prefix restored both and passed all four
+header/library existence checks. The hosted rebuild remains the
+authoritative test of this correction.

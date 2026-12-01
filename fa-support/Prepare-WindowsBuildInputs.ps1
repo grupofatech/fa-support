@@ -38,7 +38,7 @@ try {
  & git -C $common apply $patch
  CheckExit 'hbb_common patch'
  $rustup=FetchVerified $lock.rustup 'rustup-init.exe'
- & $rustup -y --no-modify-path --profile minimal --default-host $lock.target --default-toolchain $lock.rust
+ & $rustup -y --no-modify-path --profile minimal --component rustfmt --default-host $lock.target --default-toolchain $lock.rust
  CheckExit 'Rustup provisioning'
  $rustc=Join-Path $env:CARGO_HOME 'bin/rustc.exe'
  $cargo=Join-Path $env:CARGO_HOME 'bin/cargo.exe'
@@ -46,6 +46,11 @@ try {
  CheckExit 'Rust version'
  $cv=& $cargo --version
  CheckExit 'Cargo version'
+ $fmt=Join-Path $env:CARGO_HOME 'bin/rustfmt.exe'
+ $fm=& $fmt --version
+ CheckExit 'Rustfmt version'
+ if($fm -notmatch '^rustfmt 1\.7\.0-stable'){throw 'Rustfmt version mismatch'}
+ Write-Host $fm
  if($rv -notmatch ('^rustc '+[regex]::Escape($lock.rust)+' ') -or $cv -notmatch ('^cargo '+[regex]::Escape($lock.rust)+' ')){throw 'Rust/Cargo version mismatch'}
  Write-Host "$rv / $cv"
  $zip=FetchVerified $lock.flutter_desktop 'flutter.zip'
