@@ -162,3 +162,20 @@ installed executable retains upstream version metadata and the laboratory
 helper retains its earlier version. The actual release payload and
 corresponding source, third-party notices, binary SBOM and integrated
 security gates remain pending.
+
+### GitHub-hosted packaging smoke
+
+The restricted source-check workflow also generates a fresh inert MSI
+fixture using the Windows Installer authoring API and MakeCab, and opens
+the resulting database read-only. The test checks the exact table set,
+unconditional block, only LaunchConditions action, expected fixture file
+names and embedded cabinet hash. No installer execution, release upload
+or signing occurs. The verifier is specific to the two synthetic test
+files, not a general production installer certification.
+
+To reproduce locally on Windows:
+
+    .\fa-support\Test-BlockedMsiFixture.ps1 -Output <new-directory>
+
+The first hosted source-only run (46675299272) passed 17/17 Python tests
+at f928a8388df7ab1899ad03ad00aca33e937144f1.
