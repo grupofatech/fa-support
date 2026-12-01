@@ -22,3 +22,8 @@ jobs:
         shell: powershell
         run: |
           .\fa-support\Test-BlockedMsiFixture.ps1 -Output (Join-Path $env:RUNNER_TEMP 'fa-support-msi-fixture')
+      - name: Windows build source integrity
+        shell: pwsh
+        run: |
+          python fa-support/verify_windows_source_inputs.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -179,3 +179,28 @@ To reproduce locally on Windows:
 
 The first hosted source-only run (46675299272) passed 17/17 Python tests
 at f928a8388df7ab1899ad03ad00aca33e937144f1.
+
+## Windows build input reconciliation
+
+The six generated Rust/Flutter bridge files are included as source in this
+snapshot. They match the laboratory generation record (flutter_rust_bridge
+1.80.1, Flutter 3.22.3), and the FFI input matches the laboratory source.
+The existing desktop build used Flutter 3.24.5 with a small dropdown menu
+source correction. Its patch is included under fa-support/patches and
+must be applied to that exact SDK revision after verifying the SDK archive.
+The patch was reverse-checked against the already patched local SDK.
+The stock Flutter engine remains the intended baseline.
+
+windows-build-inputs.json records the previously validated toolchain inputs
+and archive digests; it is not a complete provisioner or a new verification
+of those remote downloads. windows-source-integrity.json records SHA-256
+with LF-normalized line endings for the bridge, its FFI input, the patches
+and selected build inputs. Run:
+
+    python fa-support/verify_windows_source_inputs.py
+
+The hosted CI includes this source-integrity gate. This does not establish
+that the complete native/Flutter build succeeds on a clean hosted runner.
+Native dependency preparation, SDK provisioning, license review, integrated
+security tests and complete production packaging are still required.
+The second hosted run (46714549955) passed source tests and inert MSI smoke.
