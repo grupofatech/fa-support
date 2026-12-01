@@ -243,3 +243,20 @@ preview define as the earlier laboratory build. This is an engineering
 client build, not the portable wrapper or production MSI. Clean-runner
 success, disk capacity, license clearance, packaging and runtime security
 are still release-blocking requirements.
+
+### Laboratory license evidence
+
+The read-only collector `collect_windows_license_evidence.py` records native
+package and Windows plugin notice locations and SHA-256 digests, associates
+plugin DLL names with the locked Flutter package metadata, checks the
+stock Flutter engine DLL against the SDK copy, decodes the payload's
+NOTICES.Z, and records the FFmpeg build log license declaration. It does
+not copy or distribute licenses or binaries, or approve any license.
+Use explicit local paths for all inputs and a new JSON output file.
+The G5-44 laboratory evidence located notices for 16 native packages and
+17 Windows plugins, with 11 packaged plugin DLLs mapped. The local FFmpeg
+7.1.1 build declares GPL version 2 or later. Full license compatibility,
+corresponding-source obligations, fonts, other components, and actual
+clean-runner build evidence must be reviewed before distribution. A local
+cache and matching names/versions do not prove provenance or complete
+binary-to-source correspondence.
