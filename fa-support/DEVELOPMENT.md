@@ -33,3 +33,25 @@ MSI ProductVersion and installer assembly version must consume it too.
 Keep upstream copyright notices and use the institutional company only for
 the derived product metadata; this does not imply Authenticode trust.
 No installer is admitted by this metadata change.
+
+## Installer identity generation
+
+From the repository root, run:
+
+    python fa-support/generate_installer_identity.py --output build/installer-identity
+    python -m unittest discover -s fa-support -p test_installer_identity.py
+
+Compile the generated AssemblyInfo.generated.cs alongside the installer helper
+source, removing duplicate assembly identity attributes from that source.
+Read msi-identity.json when authoring the MSI Property table; use its
+ProductName, Manufacturer and ProductVersion fields without hard-coded
+duplicates. Generated files are build outputs, not separately maintained
+version sources. The generator rejects missing, duplicate, inconsistent,
+out-of-range or unsafe identity values.
+
+Metadata-only validation on Windows covered a minimal C# executable, a
+non-installable MSI database containing only the Property table, and the
+previous minimal Flutter resource and Rust portable resource test executables.
+This is not a complete installer build, not a signed artifact, and not
+distribution admission. General installer source and packaging integration,
+security review, dependency inventory and full build remain pending.
