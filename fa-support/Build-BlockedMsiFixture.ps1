@@ -1,0 +1,38 @@
+[CmdletBinding()]
+param(
+ [Parameter(Mandatory=$true)][string]$Payload,
+ [Parameter(Mandatory=$true)][string]$Manifest,
+ [Parameter(Mandatory=$true)][string]$Output,
+ [string]$Python='python'
+)
+$ErrorActionPreference='Stop'
+$Output=[IO.Path]::GetFullPath($Output)
+if(Test-Path -LiteralPath $Output){throw 'Output must not exist'}
+& $Python (Join-Path $PSScriptRoot 'generate_blocked_msi_fixture.py') --payload $Payload --manifest $Manifest --output $Output
+if($LASTEXITCODE -ne 0){throw 'Fixture generation failed'}
+Push-Location $Output
+try {
+ & "$env:SystemRoot\System32\makecab.exe" /F payload.ddf | Out-File makecab.log
+ if($LASTEXITCODE -ne 0 -or !(Test-Path FASupportFixture.cab)){throw 'CAB failed'}
+} finally {Pop-Location}
+$msi=Join-Path $Output 'FASupportFixture-BLOCKED.msi'
+$plan=Get-Content (Join-Path $Output 'package-plan.json') -Raw|ConvertFrom-Json
+if($plan.fixture_only -ne $true -or $plan.install_admission -ne $false -or $plan.distribution_admission -ne $false){throw 'Fixture admission mismatch'}
+$wi=$db=$v=$r=$s=$null
+try {
+ $wi=New-Object -ComObject WindowsInstaller.Installer
+ $db=$wi.OpenDatabase($msi,3)
+ foreach($name in 'Property','Directory','Component','Feature','FeatureComponents','File','Media','LaunchCondition','InstallExecuteSequence'){
+  $db.Import((Join-Path $Output 'tables'),"$name.idt")
+ }
+ $v=$db.OpenView('INSERT INTO `_Streams` (`Name`,`Data`) VALUES (?, ?)')
+ $r=$wi.CreateRecord(2)
+ $r.StringData(1)='FASupportFixture.cab'
+ $r.SetStream(2,(Join-Path $Output 'FASupportFixture.cab'))
+ $v.Execute($r);$v.Close()
+ $s=$db.SummaryInformation(20)
+ $props=@{1=1252;2='Installation Database';3=($plan.identity.ProductName+' - Engineering Fixture');4=$plan.identity.Manufacturer;6='Fixture - do not install';7='Intel;1033';9=$plan.package_code;14=200;15=2;19=2}
+ foreach($k in $props.Keys){$s.GetType().InvokeMember('Property','SetProperty',$null,$s,@([int]$k,$props[$k]))}
+ $s.Persist();$db.Commit()
+} finally {foreach($o in @($s,$r,$v,$db,$wi)){if($null -ne $o){[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($o)}}}
+[ordered]@{status='FIXTURE_MSI_AUTHORED_NO_EXECUTION';sha256=(Get-FileHash -LiteralPath $msi).Hash;size=(Get-Item -LiteralPath $msi).Length;fixture_only=$true;install_admission=$false;distribution_admission=$false}|ConvertTo-Json

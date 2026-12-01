@@ -119,3 +119,28 @@ workflow jobs. No application, certificate or signing approval is claimed.
 
 References: https://signpath.org/terms.html and
 https://docs.signpath.io/trusted-build-systems/github .
+
+## Portable blocked MSI fixture
+
+The downstream table-authoring and CAB/database import steps now have a
+portable engineering fixture implementation, independent of institutional
+machine paths. Run on Windows PowerShell with Python 3.11+ and Windows
+Installer/MakeCab available:
+
+    .\fa-support\Build-BlockedMsiFixture.ps1 -Payload <fixture-directory> -Manifest <manifest.json> -Output <new-directory>
+
+The input manifest must contain fixture_only=true, install_admission=false
+and a files array with path, size and sha256 entries. Only small UTF-8
+text fixtures are accepted. Absolute paths, traversal, reserved Windows
+names, reparse points, case-insensitive duplicate paths and content
+mismatches are rejected. Output has a separate fixture product identity,
+relative cabinet input paths, an unconditional LaunchCondition of 0 and
+no install actions, service registration, registry writes or custom actions.
+
+Windows authoring and a read-only database gate passed using two synthetic
+text files. The gate checked the exact nine-table set, the sole launch
+condition and action, file names and embedded cabinet SHA-256. No MSI
+execution or installation was attempted. This is not a production installer,
+a complete downstream packaging source, a signed artifact or a release.
+Do not repurpose the fixture as a distribution package. Future real
+packaging needs separate reviewed implementation and release admission.
