@@ -227,3 +227,19 @@ that point. The preparation workflow now uses an unfiltered, non-shallow
 registry clone with the same pinned checkout, and validates the Git tree
 and each blob of each version override before dependency resolution.
 No dependency versions, digest checks or release gates are relaxed.
+
+### Hosted client build (engineering only)
+
+Run 46731174085 approved preparation and the 16-package native resolution
+plan. A separate manual Windows workflow now provisions the same inputs
+in its own runner, extracts the hash-verified LLVM installer without
+running that installer, installs the native dependencies without binary
+cache, validates the exact package versions/port revisions and FFmpeg
+features, and builds the Rust libraries and Flutter Windows client.
+The resulting client manifest is printed to the job log; binaries are
+not uploaded, executed, signed or distributed. The existing native
+installation admission remains false. The Flutter build uses the same
+preview define as the earlier laboratory build. This is an engineering
+client build, not the portable wrapper or production MSI. Clean-runner
+success, disk capacity, license clearance, packaging and runtime security
+are still release-blocking requirements.
