@@ -144,3 +144,21 @@ execution or installation was attempted. This is not a production installer,
 a complete downstream packaging source, a signed artifact or a release.
 Do not repurpose the fixture as a distribution package. Future real
 packaging needs separate reviewed implementation and release admission.
+
+## Restricted source CI and payload audit
+
+The inherited upstream workflow definitions are preserved under
+fa-support/reference/upstream-workflows, outside GitHub's executable
+workflow directory. They are reference material, not an approved
+downstream release pipeline. The sole active definition is a manually
+dispatched source-test job on a GitHub-hosted Windows runner with read-only
+repository permissions, a pinned checkout action and no signing secrets,
+release publication, or binary artifacts. This does not build the client.
+
+The laboratory payload audit confirmed all 96 manifest entries and the
+embedded portable payload. The Flutter NOTICES.Z archive was decoded as
+gzip UTF-8. Presence of notices is not license clearance. The prior
+installed executable retains upstream version metadata and the laboratory
+helper retains its earlier version. The actual release payload and
+corresponding source, third-party notices, binary SBOM and integrated
+security gates remain pending.
