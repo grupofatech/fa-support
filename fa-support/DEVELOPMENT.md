@@ -404,3 +404,23 @@ The hosted binary was not retained; the local VM denial fixture is a
 different engineering artifact. Actual install/uninstall/rollback remain
 unqualified. See PRIVACY-DATA-FLOWS.md for the technical privacy review;
 actual endpoint and operator policy verification remain release blockers.
+### Portable payload audit (G5-53)
+
+The read-only audit_portable_blob.py tool checks the existing trusted local
+engineering blob against its explicit non-distribution manifest. It validates
+Windows relative paths, uniqueness, inventory and size bounds, entry point,
+Brotli decoding, SHA-256 and legacy MD5 fields. It writes only a JSON report,
+does not extract files, launch the client or modify the packer. It is an
+engineering audit, not a sandbox or parser for arbitrary untrusted archives.
+The optional Brotli-dependent tests require the existing pinned Brotli 1.2.0
+environment; other Python tests can run without it.
+
+The 96-file previously homologated lab blob passed (118036431 decoded bytes,
+SHA-256 fa888871dd83e3e45047869663d791de6e797015a3653ad6f0f527376ddcdcc0).
+This does not establish correspondence to the 92-file hosted build.
+Review before portable release: the current packer uses a lab-specific
+extraction directory; mutable metadata drives cleanup; extraction and
+launch failure handling, reparse points, existing-file integrity, resource
+overrides, concurrent launches and signature preservation need qualification.
+The public packer is not yet release-admitted. No wrapper or installer was
+built, executed, signed or distributed in this stage.
