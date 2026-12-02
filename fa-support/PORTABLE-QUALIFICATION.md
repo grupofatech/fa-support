@@ -1,0 +1,44 @@
+# Portable release qualification — G5-56A
+
+Status: OPEN; not admitted for general distribution.
+
+## Dependency evidence correction
+
+Cargo 1.75.0 locate-project --workspace returned the repository root when
+invoked in both libs/portable and libs/virtual_display. The root Cargo.lock
+records rustdesk-portable-packer 1.5.3. The retained nested portable lockfile
+records 0.1.0 and obsolete dependencies; it is historical evidence, not the
+workspace build lock. Do not delete or regenerate it as part of this audit.
+
+From the existing locked, Windows-filtered workspace metadata (the union of
+features used for the client review), the portable root reaches 30 normal
+graph packages (29 explicit license declarations, one first-party-tree root
+without a package-level declaration) and six additional build-graph packages
+(all with explicit declarations). These are candidate dependencies, not
+evidence of actual linkage or a standalone successful build.
+
+The first archive review of the historical nested lockfile (33 entries, 13
+archives verified against lock checksums) is retained separately and must
+not be represented as current portable licensing coverage.
+
+## Release acceptance contract
+
+The previously homologated VM-only executable and the blocked public
+installer remain unchanged. A new portable release must be separately
+qualified against exact corresponding-source build inputs and output hashes.
+
+| Gate | Required evidence |
+| --- | --- |
+| Identity | Institutional version, PE metadata and icon; no laboratory naming |
+| Payload | Exact inventory, bounded decoding, SHA-256 and verified entry point |
+| Extraction | No writes outside the dedicated extraction root; reject unsafe names and reparse points |
+| Failure | Any decoding, verification, write or launch failure is observable; no partial-payload launch |
+| Isolation | No deletion of unrelated files, no RustDesk directory collision, safe concurrent launches |
+| Consent | Local visible consent and session indicators remain intact; no unattended access enabled |
+| Installer | No automatic installation; general installer admission remains blocked until qualified |
+| Provenance | Corresponding-source, required notices, inner/outer signature and timestamp verification |
+
+Current source review found a laboratory extraction directory, unchecked
+write/decompression errors and mutable cleanup metadata. These are open
+qualification findings, not implemented fixes. This document does not
+authorize changing runtime behavior or distributing an unsigned wrapper.

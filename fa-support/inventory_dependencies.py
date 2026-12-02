@@ -29,6 +29,22 @@ def cargo(root, cache=None):
                             break
     return [rows[k] for k in sorted(rows)]
 
+def lockfile_scope(root, rows):
+    """Distinguish workspace build pins from retained nested lock snapshots."""
+    workspace = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8")).get("workspace", {})
+    members = set(workspace.get("members", []))
+    for lock in LOCKS[1:]:
+        if str(Path(lock).parent.as_posix()) not in members:
+            raise ValueError("Nested lock workspace membership changed: " + lock)
+    active = sum(LOCKS[0] in r["manifests"] for r in rows)
+    return {
+        "workspace_lock": LOCKS[0],
+        "retained_nested_locks": list(LOCKS[1:]),
+        "workspace_locked_entries": active,
+        "retained_nested_only_entries": len(rows) - active,
+    }
+
+
 def flutter(path):
     # Parse the stable package-level subset of a generated pub lockfile.
     # Unrecognized structure fails rather than silently dropping package entries.
@@ -75,7 +91,8 @@ def build(root, cache=None):
     c = cargo(root, cache)
     f = flutter(root/"flutter/pubspec.lock")
     deps = v["dependencies"]
-    return {"schema": "fa-support-source-inventory-v1", "scope": "all locked targets, not resolved Windows binary contents",
+    return {"schema": "fa-support-source-inventory-v1", "scope": "all tracked lock snapshots including historical nested locks; not resolved Windows binary contents",
+        "cargo_lockfile_scope": lockfile_scope(root, c),
         "revision": subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),
         "input_sha256": hashes, "cargo": c, "flutter": f,
         "vcpkg": {"dependencies": deps, "configuration": v.get("vcpkg-configuration"), "overrides": v.get("overrides")},
