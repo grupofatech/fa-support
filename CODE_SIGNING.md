@@ -40,3 +40,7 @@ about signed artifacts and cooperate with the signing provider.
 The signing provider statement, named roles and privacy-policy link will be
 updated only after approval and verification. The current engineering
 packages are deliberately not admitted for installation or distribution.
+
+## Open dependency licensing investigation
+
+See [G5-55C](fa-support/LICENSE-INVESTIGATION.md). License clearance remains blocked pending authoritative evidence and complete notice review.
