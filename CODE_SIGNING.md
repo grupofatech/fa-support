@@ -28,7 +28,7 @@ certificate, entitlement or acceptance is claimed until confirmed.
 
 ## Privacy and security
 
-See [SECURITY.md](SECURITY.md). The downstream privacy policy and complete
+See [SECURITY.md](SECURITY.md). See also the [development data-flow inventory](fa-support/PRIVACY-DATA-FLOWS.md). The downstream privacy policy and complete
 network-data inventory must be published and reviewed before general release.
 Do not interpret this development policy as a claim of compliance or as a
 statement that no information is transmitted.

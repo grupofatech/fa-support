@@ -392,3 +392,15 @@ A tampered copy with automatic service start was rejected. The next hosted
 build repeats the blocked transactional package gate after the existing
 inert MSI verification and native regression tests. No executable or MSI is
 installed, executed, signed, uploaded or released by this workflow.
+
+### G5-52 hosted transactional candidate evidence
+
+Run 46878249953 succeeded at f9a3994698cabd346917f98c94bec1c7ddd64e7e.
+All 15 targeted native regression tests passed (7 admission, 3 staging,
+5 local approval), followed by CAB roundtrip and the blocked MSI and
+transactional MSI gates. The transactional MSI SHA-256 is
+2f721cc43c1e74d1f7291d21bd8627a120971dd2fcf4645be80d1c1a9b5652ea.
+The hosted binary was not retained; the local VM denial fixture is a
+different engineering artifact. Actual install/uninstall/rollback remain
+unqualified. See PRIVACY-DATA-FLOWS.md for the technical privacy review;
+actual endpoint and operator policy verification remain release blockers.
