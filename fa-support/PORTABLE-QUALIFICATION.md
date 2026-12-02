@@ -42,3 +42,19 @@ Current source review found a laboratory extraction directory, unchecked
 write/decompression errors and mutable cleanup metadata. These are open
 qualification findings, not implemented fixes. This document does not
 authorize changing runtime behavior or distributing an unsigned wrapper.
+
+## G5-56B — read-only portable tree qualification
+
+The engineering audit now rejects file/directory namespace conflicts,
+inconsistent directory spelling, reserved Windows names and missing entry
+points before inspecting the payload. verify_portable_tree.py independently
+checks a trusted, quiescent existing tree for missing or extra entries,
+unexpected types, reparse points, exact sizes and SHA-256 hashes. It is not
+a runtime extraction or race-free launch guard and performs no payload writes.
+
+Eleven additional inert-fixture tests passed (67 total). The retained 96-file
+lab input tree and its previously embedded blob both passed against the
+same manifest (118036431 bytes). The original EXE SHA-256 remains unchanged.
+These checks do not qualify the 92-file hosted candidate, actual runtime
+extraction, concurrent access, launch failure behavior or signing. All
+release gates remain closed.

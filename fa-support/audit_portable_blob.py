@@ -15,23 +15,42 @@ def normalize(path):
     if path.startswith("./"):
         path=path[2:]
     if not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}",p)
-               and not p.endswith((".", " ")) and p.split(".")[0].upper() not in RESERVED
+               and not p.endswith((".", " ")) and p.split(".")[0].rstrip(" ").upper() not in RESERVED
                for p in path.split("/")):
         raise ValueError("Unsafe portable path")
     return path.lower()
 
-def audit(blob,manifest):
-    import brotli
+def manifest_inventory(manifest):
+    """Validate the Windows namespace before inspecting any payload."""
     if manifest.get("distribution_admission") is not False or manifest.get("install_admission",False) is not False:
         raise ValueError("Engineering-only manifest required")
+    rows=manifest["files"]
+    if not isinstance(rows,list) or not 1<=len(rows)<=200:
+        raise ValueError("Invalid manifest bounds")
     expected={}
-    for row in manifest["files"]:
+    directories={}
+    for row in rows:
         name=normalize(row["path"])
         if name in expected or type(row["size"]) is not int or not 0<row["size"]<=MAX_FILE or not re.fullmatch(r"[a-fA-F0-9]{64}",row["sha256"]):
             raise ValueError("Invalid manifest member")
         expected[name]=row
-    if not 1<=len(expected)<=200 or sum(r["size"] for r in expected.values())>MAX_TOTAL:
+        parts=row["path"].replace("\\","/").removeprefix("./").split("/")
+        for i in range(1,len(parts)):
+            prefix="/".join(parts[:i])
+            key=prefix.lower()
+            if directories.setdefault(key,prefix)!=prefix:
+                raise ValueError("Directory case collision")
+    if set(expected)&set(directories):
+        raise ValueError("File/directory namespace collision")
+    if sum(r["size"] for r in expected.values())>MAX_TOTAL:
         raise ValueError("Invalid manifest bounds")
+    if "fasupport.exe" not in expected:
+        raise ValueError("Missing expected entry point")
+    return expected,directories
+
+def audit(blob,manifest):
+    import brotli
+    expected,_=manifest_inventory(manifest)
     if len(blob)>MAX_TOTAL or not blob.startswith(MAGIC):
         raise ValueError("Invalid blob header or size")
     pos=len(MAGIC)
