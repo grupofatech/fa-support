@@ -275,3 +275,23 @@ A local mock vcvars batch intentionally overwrote the vcpkg root and
 triplet; the generated build prefix restored both and passed all four
 header/library existence checks. The hosted rebuild remains the
 authoritative test of this correction.
+
+### Experimental client cabinet boundary
+
+Run 46748331508 successfully compiled the Windows client from commit
+76ae792650081f8c071431eb64eaf1889ff4b110. Its logged manifest lists 92 files
+and 82449360 bytes. The exact path inventory is now versioned in
+windows-client-paths.json. The laboratory build has one additional decorative
+asset, fa_support_desk_art.png, absent from the public source snapshot;
+the Flutter widget has an existing drawn fallback. The image remains
+outside the public fork pending publication-rights review.
+
+prepare_client_cabinet.py validates the explicit non-admission manifest,
+safe paths, size limits and SHA-256, stages only manifest-listed content
+under generated flat identifiers, and verifies extraction. The build workflow
+now creates and extracts a cabinet in the same runner after client build.
+No MSI, executable wrapper, artifact upload, execution or signing is performed.
+A local roundtrip of the 92 matching laboratory paths passed; those bytes
+are not the hosted build bytes and do not represent its exact source commit.
+The clean hosted cabinet roundtrip is a separate pending gate. A complete
+installer, source correspondence, licenses and security remain release-blocking.

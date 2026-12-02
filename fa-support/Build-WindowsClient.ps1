@@ -112,5 +112,22 @@ try {
  $files=@(Get-ChildItem $release -File -Recurse | ForEach-Object {
   @{path=$_.FullName.Substring($release.Length+1).Replace('\','/');size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
  })
- [ordered]@{status='HOSTED_WINDOWS_CLIENT_BUILD_PASS_NOT_ADMITTED';source_commit=(& git rev-parse HEAD);files=$files;install_admission=$false;distribution_admission=$false}|ConvertTo-Json -Depth 5
+ $manifest=[ordered]@{status='HOSTED_WINDOWS_CLIENT_BUILD_PASS_NOT_ADMITTED';source_commit=(& git rev-parse HEAD);files=$files;install_admission=$false;distribution_admission=$false}
+ $manifestPath=Join-Path $Output 'client-manifest.json'
+ [IO.File]::WriteAllText($manifestPath,($manifest|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
+ $manifest|ConvertTo-Json -Depth 5
+ $cab=Join-Path $Output 'client-cabinet'
+ & python (Join-Path $PSScriptRoot 'prepare_client_cabinet.py') $manifestPath --payload $release --output $cab
+ CheckExit 'Client cabinet staging'
+ Push-Location $cab
+ try {
+  & "$env:SystemRoot\System32\makecab.exe" /F payload.ddf | Out-File makecab.log
+  if($LASTEXITCODE -ne 0 -or !(Test-Path FASupportClient.cab)){throw 'Cabinet authoring failed'}
+  New-Item -ItemType Directory extracted|Out-Null
+  & "$env:SystemRoot\System32\expand.exe" FASupportClient.cab '-F:*' extracted | Out-File expand.log
+  CheckExit 'Cabinet extraction'
+ } finally {Pop-Location}
+ & python (Join-Path $PSScriptRoot 'prepare_client_cabinet.py') (Join-Path $cab 'plan.json') --extracted (Join-Path $cab 'extracted')
+ CheckExit 'Cabinet roundtrip'
+ [ordered]@{status='HOSTED_CLIENT_CABINET_PASS_NOT_ADMITTED';sha256=(Get-FileHash (Join-Path $cab 'FASupportClient.cab')).Hash;size=(Get-Item (Join-Path $cab 'FASupportClient.cab')).Length;install_admission=$false;distribution_admission=$false}|ConvertTo-Json
 } finally {Pop-Location}
