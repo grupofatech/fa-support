@@ -87,3 +87,14 @@ blob and tree both matched 96 files, 118036431 bytes. Original EXE unchanged.
 This is an engineering audit only, not an integrated runtime failure guard,
 nor qualification of the hosted candidate. No product binary was built
 or executed. General installation and distribution remain blocked.
+## G5-56D - atomic evidence publication follow-up
+
+The combined read-only audit now writes a complete JSON receipt to an exclusive
+temporary file, flushes and synchronizes it, and publishes it with an exclusive
+same-filesystem hard link. Existing receipts are never overwritten. Unsupported
+filesystems fail closed. Six new tests passed, including concurrent publication,
+simulated synchronization and publication failures, and serialization errors.
+The 96-file lab blob/tree audit produced the same receipt as before.
+The local evidence directory must be trusted; abrupt process termination may leave
+an unpublished .partial file. This does not establish power-loss durability.
+No runtime extraction integration or distribution admission is granted.

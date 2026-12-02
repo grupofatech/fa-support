@@ -1,10 +1,12 @@
 import hashlib
 import json
 import tempfile
+import os
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from qualify_portable_evidence import record
+from qualify_portable_evidence import record, publish_receipt
 
 try:
     import brotli
@@ -66,3 +68,49 @@ class JointEvidenceTests(unittest.TestCase):
         self.output=self.root/"missing-parent"/"receipt.json"
         with self.assertRaises(OSError): self.run_gate()
         self.assertFalse(self.output.exists())
+
+    def test_sync_failure_never_publishes(self):
+        with patch("qualify_portable_evidence.os.fsync",side_effect=OSError("injected sync failure")):
+            with self.assertRaises(OSError): self.run_gate()
+        self.assertFalse(self.output.exists())
+        self.assertEqual(list(self.root.glob("*.partial")),[])
+    def test_publication_failure_never_publishes(self):
+        with patch("qualify_portable_evidence.os.link",side_effect=OSError("unsupported filesystem")):
+            with self.assertRaises(OSError): self.run_gate()
+        self.assertFalse(self.output.exists())
+        self.assertEqual(list(self.root.glob("*.partial")),[])
+    def test_race_preserves_other_writer(self):
+        real_link=os.link
+        def concurrent_writer(src,dst):
+            Path(dst).write_bytes(b"other writer")
+            real_link(src,dst)
+        with patch("qualify_portable_evidence.os.link",side_effect=concurrent_writer):
+            with self.assertRaises(FileExistsError): self.run_gate()
+        self.assertEqual(self.output.read_bytes(),b"other writer")
+        self.assertEqual(list(self.root.glob("*.partial")),[])
+    def test_complete_before_publication(self):
+        real_link=os.link
+        def inspect(src,dst):
+            self.assertFalse(Path(dst).exists())
+            self.assertEqual(json.loads(Path(src).read_text(encoding="utf-8"))["status"],
+                             "PORTABLE_JOINT_AUDIT_PASS_NOT_ADMITTED")
+            real_link(src,dst)
+        with patch("qualify_portable_evidence.os.link",side_effect=inspect):
+            self.run_gate()
+        self.assertEqual(list(self.root.glob("*.partial")),[])
+    def test_two_writers_exactly_one_success(self):
+        def write(i):
+            try:
+                publish_receipt(self.output,{"writer":i})
+                return True
+            except FileExistsError:
+                return False
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes=list(pool.map(write,[1,2]))
+        self.assertEqual(sum(outcomes),1)
+        self.assertIn(json.loads(self.output.read_text(encoding="utf-8"))["writer"],[1,2])
+        self.assertEqual(list(self.root.glob("*.partial")),[])
+    def test_serialization_failure_never_publishes(self):
+        with self.assertRaises(ValueError):publish_receipt(self.output,{"invalid":float("nan")})
+        self.assertFalse(self.output.exists())
+        self.assertEqual(list(self.root.glob("*.partial")),[])
