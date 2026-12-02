@@ -139,6 +139,9 @@ try {
  $msi=Join-Path $Output 'client-msi'
  & (Join-Path $PSScriptRoot 'Build-BlockedClientMsi.ps1') -Staged (Join-Path $cab 'files') -Manifest $manifestPath -Output $msi -VerifiedCabinet (Join-Path $cab 'FASupportClient.cab')
  CheckExit 'Blocked client MSI authoring and static verification'
+ $transactional=Join-Path $Output 'transactional-msi'
+ & (Join-Path $PSScriptRoot 'Build-TransactionalClientMsi.ps1') -Manifest $manifestPath -VerifiedCabinet (Join-Path $cab 'FASupportClient.cab') -Output $transactional
+ CheckExit 'Blocked transactional MSI'
  $cabFile=Join-Path $cab 'FASupportClient.cab'
  $msiFile=Join-Path $msi 'FASupportClient-BLOCKED.msi'
  [ordered]@{status='HOSTED_CLIENT_MSI_PASS_NOT_ADMITTED';cabinet_sha256=(Get-FileHash $cabFile).Hash;cabinet_size=(Get-Item $cabFile).Length;msi_sha256=(Get-FileHash $msiFile).Hash;msi_size=(Get-Item $msiFile).Length;install_admission=$false;distribution_admission=$false}|ConvertTo-Json

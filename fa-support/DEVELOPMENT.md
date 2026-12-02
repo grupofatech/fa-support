@@ -362,3 +362,33 @@ and production logic are unchanged. Local targeted native tests pass:
 7 admission, 3 staging and 5 local session approval. The next hosted
 client build also runs these three test groups before packaging. Hosted
 execution of these newly integrated regression tests is pending.
+
+### Transactional MSI candidate (G5-50)
+
+The dedicated transactional package is separate from the inert nine-table
+fixture. Its 15 tables are derived from the reviewed laboratory MSI
+design, the centralized release identity and the exact client manifest.
+The x64 per-machine directory is Program Files/FASupport. It has a
+dedicated registration marker, fasupport protocol, and a manual-start
+FASupport service; there is no StartServices action, shortcut, firewall,
+printer or custom-action table. Standard MSI actions are sequenced within
+InstallInitialize/InstallFinalize for file/registry/service changes and
+removal. Native rollback behavior is not yet proven in a VM.
+
+The literal false LaunchCondition remains mandatory; no build option
+enables installation. The registry collision searches are defense in
+depth, not a substitute for the protected native handoff and a fresh
+elevated preflight. Existing product updates, upgrade/rollback behavior,
+local consent, protocol collision and identity preservation must be
+validated separately before release. No Upgrade table or update admission
+is implemented yet.
+
+The builder copies the verified cabinet, extracts it, checks each file
+against the build manifest, authors the MSI, then uses read-only Windows
+Installer queries to compare all 15 table contents to the expected contract
+and the embedded CAB hash to the verified cabinet. The local engineering
+test used the 92-file laboratory subset (not hosted binary correspondence).
+A tampered copy with automatic service start was rejected. The next hosted
+build repeats the blocked transactional package gate after the existing
+inert MSI verification and native regression tests. No executable or MSI is
+installed, executed, signed, uploaded or released by this workflow.
