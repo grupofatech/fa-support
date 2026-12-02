@@ -53,12 +53,25 @@ def stage(payload, rows, output):
     (output/"plan.json").write_text(json.dumps(plan,indent=2),encoding="utf-8")
     return plan
 
+def bind_package_plan(manifest, plan, expected):
+    """Bind the MSI file table and cabinet identifiers to the build manifest."""
+    rows=validate(manifest,expected)
+    if plan.get("source_commit")!=manifest["source_commit"]:
+        raise ValueError("Package source commit mismatch")
+    required=[{"path":r["path"],"size":r["size"],"sha256":r["sha256"].lower(),
+               "cab_name":f"F{i:04}"} for i,r in enumerate(rows,1)]
+    if plan.get("files")!=required:
+        raise ValueError("Package plan does not match build manifest")
+    return required
+
 def verify_extracted(plan, folder):
     check_regular(folder,True)
     if not 1<=len(plan)<=200 or any(r.get("cab_name")!=f"F{i:04}" or type(r.get("size")) is not int or not 0<r["size"]<=128*1024*1024 or not re.fullmatch(r"[a-fA-F0-9]{64}",r.get("sha256","")) for i,r in enumerate(plan,1)):
         raise ValueError("Invalid cabinet plan")
-    if {p.name for p in folder.iterdir()}!={r["cab_name"] for r in plan}:
-        raise ValueError("Cabinet inventory mismatch")
+    actual={p.name for p in folder.iterdir()}
+    expected={r["cab_name"] for r in plan}
+    if actual!=expected:
+        raise ValueError(f"Cabinet inventory mismatch: missing={sorted(expected-actual)!r}, extra={sorted(actual-expected)!r}")
     for r in plan:
         p=folder/r["cab_name"]; check_regular(p)
         with p.open("rb") as f:

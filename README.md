@@ -2,6 +2,8 @@
 
 Independent Windows remote assistance client maintained by Grupo F A Tec, based on RustDesk under AGPL-3.0. This branch contains development client source, not an approved F A Support release. The production installer and signing pipeline are not ready. See [development status and submodule instructions](fa-support/DEVELOPMENT.md) and [project scope](FA-SUPPORT.md).
 
+See the [Code signing policy](CODE_SIGNING.md) for the current unsigned development status and proposed release controls.
+
 The original upstream README is preserved below for attribution and reference; its links, release badges, installers and instructions refer to RustDesk, not F A Support.
 
 ---

@@ -2,6 +2,7 @@
 import ctypes as c
 from ctypes import wintypes as w
 import hashlib,json,sys
+from prepare_client_cabinet import bind_package_plan, verify_extracted
 from pathlib import Path
 u=c.c_uint
 dll=c.WinDLL("msi.dll",use_last_error=True)
@@ -46,6 +47,9 @@ def main(root,manifest_path):
  manifest=json.loads(manifest_path.read_text(encoding="utf-8-sig"));plan=json.loads((root/"package-plan.json").read_text(encoding="utf-8"))
  if manifest.get("package_mode")!="BLOCKED_ENGINEERING_ONLY" or manifest.get("install_admission") is not False or manifest.get("distribution_admission") is not False:raise ValueError("Manifest admission boundary failed")
  if plan.get("status")!="BLOCKED_CLIENT_MSI_PLAN_NOT_ADMITTED" or plan.get("fixture_only") is not True or plan.get("install_admission") is not False or plan.get("distribution_admission") is not False:raise ValueError("MSI plan admission boundary failed")
+ paths=json.loads(Path(__file__).with_name("windows-client-paths.json").read_text(encoding="utf-8"))["paths"]
+ bound=bind_package_plan(manifest,plan,paths)
+ verify_extracted(bound,root/"extracted")
  tables=query(msi,"SELECT `Name` FROM `_Tables`",["str"]);allowed={"Property","Directory","Component","Feature","FeatureComponents","File","Media","LaunchCondition","InstallExecuteSequence"}
  if set(x[0] for x in tables)!=allowed:raise ValueError("Unexpected MSI tables: "+str(tables))
  conditions=query(msi,"SELECT `Condition` FROM `LaunchCondition`",["str"]);actions=query(msi,"SELECT `Action`,`Condition`,`Sequence` FROM `InstallExecuteSequence`",["str","str","int"])
@@ -68,9 +72,9 @@ def main(root,manifest_path):
  expected={r["path"]:r for r in plan["files"]}
  if set(actual)!=set(expected) or len(files)!=len(plan["files"]):raise ValueError("MSI file inventory mismatch")
  for path,row in expected.items():
-  if actual[path]["size"]!=row["size"]:raise ValueError("MSI file size mismatch: "+path)
+  if actual[path]["size"]!=row["size"] or actual[path]["file_id"]!=row["cab_name"]:raise ValueError("MSI file size or cabinet ID mismatch: "+path)
  component_rows=query(msi,"SELECT `Component` FROM `Component`",["str"]);feature=query(msi,"SELECT `Feature` FROM `Feature`",["str"]);feature_components=query(msi,"SELECT `Feature_`,`Component_` FROM `FeatureComponents`",["str","str"])
- if len(component_rows)!=len(files) or feature!=[["Main"]] or len(feature_components)!=len(files):raise ValueError("MSI feature/component graph mismatch")
+ if len(component_rows)!=len(files) or feature!=[["Main"]] or set(map(tuple,feature_components))!={("Main",cid) for cid in components} or len(feature_components)!=len(files):raise ValueError("MSI feature/component graph mismatch")
  media=query(msi,"SELECT `DiskId`,`LastSequence`,`Cabinet` FROM `Media`",["int","int","str"])
  if media!=[[1,len(files),"#FASupportClient.cab"]]:raise ValueError("MSI cabinet media mismatch")
  digest,size=stream_hash(msi,"SELECT `Data` FROM `_Streams` WHERE `Name` = 'FASupportClient.cab'")

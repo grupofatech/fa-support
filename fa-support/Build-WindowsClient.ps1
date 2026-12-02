@@ -124,13 +124,13 @@ try {
   & "$env:SystemRoot\System32\makecab.exe" /F payload.ddf | Out-File makecab.log
   if($LASTEXITCODE -ne 0 -or !(Test-Path FASupportClient.cab)){throw 'Cabinet authoring failed'}
   New-Item -ItemType Directory extracted|Out-Null
-  & "$env:SystemRoot\System32\expand.exe" FASupportClient.cab '-F:*' extracted | Out-File expand.log
+  & "$env:SystemRoot\System32\expand.exe" FASupportClient.cab '-F:*' extracted | Tee-Object -FilePath expand.log | Out-Host
   CheckExit 'Cabinet extraction'
  } finally {Pop-Location}
  & python (Join-Path $PSScriptRoot 'prepare_client_cabinet.py') (Join-Path $cab 'plan.json') --extracted (Join-Path $cab 'extracted')
  CheckExit 'Cabinet roundtrip'
  $msi=Join-Path $Output 'client-msi'
- & (Join-Path $PSScriptRoot 'Build-BlockedClientMsi.ps1') -Staged (Join-Path $cab 'files') -Manifest $manifestPath -Output $msi
+ & (Join-Path $PSScriptRoot 'Build-BlockedClientMsi.ps1') -Staged (Join-Path $cab 'files') -Manifest $manifestPath -Output $msi -VerifiedCabinet (Join-Path $cab 'FASupportClient.cab')
  CheckExit 'Blocked client MSI authoring and static verification'
  $cabFile=Join-Path $cab 'FASupportClient.cab'
  $msiFile=Join-Path $msi 'FASupportClient-BLOCKED.msi'

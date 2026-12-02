@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Staged,[Parameter(Mandatory=$true)][string]$Manifest,[Parameter(Mandatory=$true)][string]$Output,[string]$Python='python')
+param([Parameter(Mandatory=$true)][string]$Staged,[Parameter(Mandatory=$true)][string]$Manifest,[Parameter(Mandatory=$true)][string]$Output,[string]$Python='python',[string]$VerifiedCabinet)
 $ErrorActionPreference='Stop'
 $Output=[IO.Path]::GetFullPath($Output)
 if(Test-Path -LiteralPath $Output){throw 'Output must not exist'}
@@ -9,8 +9,18 @@ if($m.package_mode -ne 'BLOCKED_ENGINEERING_ONLY' -or $m.install_admission -ne $
 if($LASTEXITCODE -ne 0){throw 'Blocked MSI table generation failed'}
 Push-Location $Output
 try {
- & "$env:SystemRoot\System32\makecab.exe" /F payload.ddf | Out-File makecab.log
- if($LASTEXITCODE -ne 0 -or !(Test-Path FASupportClient.cab)){throw 'CAB authoring failed'}
+ if($VerifiedCabinet){
+  $source=Get-Item -LiteralPath $VerifiedCabinet
+  if($source.PSIsContainer -or ($source.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid verified CAB'}
+  Copy-Item -LiteralPath $source.FullName -Destination FASupportClient.cab
+  if((Get-FileHash -LiteralPath $source.FullName).Hash -ne (Get-FileHash -LiteralPath FASupportClient.cab).Hash){throw 'CAB copy mismatch'}
+ }else{
+  & "$env:SystemRoot\System32\makecab.exe" /F payload.ddf | Out-File makecab.log
+  if($LASTEXITCODE -ne 0 -or !(Test-Path FASupportClient.cab)){throw 'CAB authoring failed'}
+ }
+ New-Item -ItemType Directory extracted|Out-Null
+ & "$env:SystemRoot\System32\expand.exe" FASupportClient.cab '-F:*' extracted | Tee-Object -FilePath expand.log | Out-Host
+ if($LASTEXITCODE -ne 0){throw 'MSI cabinet extraction failed'}
 } finally {Pop-Location}
 $plan=Get-Content (Join-Path $Output 'package-plan.json') -Raw|ConvertFrom-Json
 if($plan.fixture_only -ne $true -or $plan.install_admission -ne $false -or $plan.distribution_admission -ne $false){throw 'Package plan admission mismatch'}

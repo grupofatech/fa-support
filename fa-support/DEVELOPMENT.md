@@ -323,3 +323,24 @@ same runner and source commit as its build before that gate can pass.
 This is an inert package-structure test only. It is not a deployable installer,
 does not authorize installation, and does not satisfy signing, security,
 license or distribution admission.
+
+### G5-48 hosted MSI evidence and strengthened package binding
+
+Hosted run 46805403861 succeeded at 0de070a86596cff1eb0b0c0d3ada72abd7baa376:
+92 files, blocked MSI 34668544 bytes, SHA256
+35abc41293dab2db318c957a37d5d83287e49cfe36d634454f62110d09b1d16c.
+The previous run 46802208549 failed cabinet inventory verification; its
+exact missing/extra members were not recorded. The newer success does not
+explain that earlier failure.
+
+The revised package verifier binds the plan to the original source commit,
+path, size, digest and cabinet identifier for every file, checks extraction
+of the actual CAB used for MSI authoring, and verifies its embedded stream.
+The hosted pipeline now reuses the previously verified CAB rather than
+compressing the same payload twice. Missing and unexpected member names
+are reported without relaxing the inventory gate. Local revalidation passed
+with the 92-file laboratory subset; a new hosted run is still required.
+
+See CODE_SIGNING.md for the development signing policy. No signing
+provider or eligibility approval is claimed. Installation and distribution
+remain disabled.

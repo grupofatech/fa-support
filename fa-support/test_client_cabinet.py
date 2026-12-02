@@ -2,7 +2,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from prepare_client_cabinet import validate, stage, verify_extracted
+from prepare_client_cabinet import validate, stage, verify_extracted, bind_package_plan
 
 class ClientCabinetTests(unittest.TestCase):
     def manifest(self):
@@ -30,3 +30,21 @@ class ClientCabinetTests(unittest.TestCase):
             (root/"staged"/"files"/"F0001").write_bytes(b"fail")
             with self.assertRaises(ValueError):
                 verify_extracted(plan,root/"staged"/"files")
+
+    def test_package_plan_binding(self):
+        m=self.manifest()
+        plan={"source_commit":m["source_commit"],"files":[dict(m["files"][0],cab_name="F0001")]}
+        self.assertEqual(len(bind_package_plan(m,plan,["app.exe"])),1)
+        plan["files"][0]["sha256"]="b"*64
+        with self.assertRaises(ValueError):
+            bind_package_plan(m,plan,["app.exe"])
+
+    def test_package_plan_wrong_source_or_id(self):
+        m=self.manifest()
+        plan={"source_commit":"b"*40,"files":[dict(m["files"][0],cab_name="F0001")]}
+        with self.assertRaises(ValueError):
+            bind_package_plan(m,plan,["app.exe"])
+        plan["source_commit"]=m["source_commit"]
+        plan["files"][0]["cab_name"]="F0002"
+        with self.assertRaises(ValueError):
+            bind_package_plan(m,plan,["app.exe"])
