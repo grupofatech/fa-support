@@ -75,3 +75,15 @@ are not authentication, and the independent SHA-256 manifest audit remains
 required. Runtime error propagation, aggregate bounds, trusted manifest
 binding, path and reparse safety, concurrency and cleanup qualification are
 still open. No release admission is granted.
+## G5-56D - joint read-only evidence gate (partial qualification)
+
+qualify_portable_evidence.py binds the existing blob and tree checks to one
+manifest hash. Failures propagate and no success receipt is written before
+both checks pass. An existing receipt is not overwritten. Receipt write
+errors propagate; interrupted receipt writes are not atomic and a partial
+file must not be accepted as evidence. Seven new inert tests passed (74
+Python total), 13 monitored source checks passed. Actual retained lab
+blob and tree both matched 96 files, 118036431 bytes. Original EXE unchanged.
+This is an engineering audit only, not an integrated runtime failure guard,
+nor qualification of the hosted candidate. No product binary was built
+or executed. General installation and distribution remain blocked.
