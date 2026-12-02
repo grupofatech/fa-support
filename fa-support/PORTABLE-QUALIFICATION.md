@@ -98,3 +98,15 @@ The 96-file lab blob/tree audit produced the same receipt as before.
 The local evidence directory must be trusted; abrupt process termination may leave
 an unpublished .partial file. This does not establish power-loss durability.
 No runtime extraction integration or distribution admission is granted.
+## G5-56D - independent receipt validation follow-up
+
+verify_portable_receipt.py rejects incomplete JSON, duplicate keys,
+nonstandard numbers, extra or missing fields, false success claims,
+non-boolean admission flags, mismatched manifest/blob pins and inconsistent
+counts. Thirteen new tests passed (93 Python total); 13 source checks
+passed. The existing 96-file lab receipt was checked against its manifest
+and separately recorded blob hash; the retained blob and original EXE
+hashes were rechecked. The receipt validator is a documentary consistency
+check, not cryptographic authentication of the issuer, a fresh tree audit,
+a runtime launch guard or an authorization mechanism. Runtime
+qualification, VM installation and external license grants remain open.
