@@ -295,3 +295,31 @@ A local roundtrip of the 92 matching laboratory paths passed; those bytes
 are not the hosted build bytes and do not represent its exact source commit.
 The clean hosted cabinet roundtrip is a separate pending gate. A complete
 installer, source correspondence, licenses and security remain release-blocking.
+
+### Blocked MSI envelope (engineering-only)
+
+The MSI authoring path is deliberately separate from the upstream RustDesk
+WiX package. The upstream package contains service creation/removal, firewall
+rules, printer installation, process termination, registry and launch actions;
+it is not admitted as the F A Support installer without a dedicated review.
+
+Build-BlockedClientMsi.ps1 creates a Windows Installer database containing
+the exact manifest-listed client payload in an embedded cabinet. Its schema
+is restricted to Property, Directory, Component, Feature, FeatureComponents,
+File, Media, LaunchCondition and InstallExecuteSequence. The only execute
+sequence action is LaunchConditions and the condition is the constant false
+expression 0. No CustomAction, ServiceInstall, ServiceControl, Registry,
+Shortcut or InstallFiles action is authored. The package is labelled
+BLOCKED / DO NOT INSTALL and is never executed or uploaded.
+
+The local L98 engineering subset test used the 92 manifest paths from the
+laboratory build (source baseline 95cca3f661f635b3cc85c04935fe8d96d8f432ef).
+The package static verifier confirmed all 92 paths, file sizes, component
+mapping, embedded cabinet hash, product metadata and blocked action graph.
+This laboratory package does not prove source correspondence to the public
+candidate commit. The hosted pipeline must repeat the operation on the
+same runner and source commit as its build before that gate can pass.
+
+This is an inert package-structure test only. It is not a deployable installer,
+does not authorize installation, and does not satisfy signing, security,
+license or distribution admission.

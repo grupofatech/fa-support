@@ -112,7 +112,7 @@ try {
  $files=@(Get-ChildItem $release -File -Recurse | ForEach-Object {
   @{path=$_.FullName.Substring($release.Length+1).Replace('\','/');size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
  })
- $manifest=[ordered]@{status='HOSTED_WINDOWS_CLIENT_BUILD_PASS_NOT_ADMITTED';source_commit=(& git rev-parse HEAD);files=$files;install_admission=$false;distribution_admission=$false}
+ $manifest=[ordered]@{status='HOSTED_WINDOWS_CLIENT_BUILD_PASS_NOT_ADMITTED';package_mode='BLOCKED_ENGINEERING_ONLY';source_commit=(& git rev-parse HEAD);files=$files;install_admission=$false;distribution_admission=$false}
  $manifestPath=Join-Path $Output 'client-manifest.json'
  [IO.File]::WriteAllText($manifestPath,($manifest|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
  $manifest|ConvertTo-Json -Depth 5
@@ -129,5 +129,10 @@ try {
  } finally {Pop-Location}
  & python (Join-Path $PSScriptRoot 'prepare_client_cabinet.py') (Join-Path $cab 'plan.json') --extracted (Join-Path $cab 'extracted')
  CheckExit 'Cabinet roundtrip'
- [ordered]@{status='HOSTED_CLIENT_CABINET_PASS_NOT_ADMITTED';sha256=(Get-FileHash (Join-Path $cab 'FASupportClient.cab')).Hash;size=(Get-Item (Join-Path $cab 'FASupportClient.cab')).Length;install_admission=$false;distribution_admission=$false}|ConvertTo-Json
+ $msi=Join-Path $Output 'client-msi'
+ & (Join-Path $PSScriptRoot 'Build-BlockedClientMsi.ps1') -Staged (Join-Path $cab 'files') -Manifest $manifestPath -Output $msi
+ CheckExit 'Blocked client MSI authoring and static verification'
+ $cabFile=Join-Path $cab 'FASupportClient.cab'
+ $msiFile=Join-Path $msi 'FASupportClient-BLOCKED.msi'
+ [ordered]@{status='HOSTED_CLIENT_MSI_PASS_NOT_ADMITTED';cabinet_sha256=(Get-FileHash $cabFile).Hash;cabinet_size=(Get-Item $cabFile).Length;msi_sha256=(Get-FileHash $msiFile).Hash;msi_size=(Get-Item $msiFile).Length;install_admission=$false;distribution_admission=$false}|ConvertTo-Json
 } finally {Pop-Location}
