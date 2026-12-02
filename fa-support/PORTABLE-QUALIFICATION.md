@@ -58,3 +58,20 @@ same manifest (118036431 bytes). The original EXE SHA-256 remains unchanged.
 These checks do not qualify the 92-file hosted candidate, actual runtime
 extraction, concurrent access, launch failure behavior or signing. All
 release gates remain closed.
+## G5-56C - isolated native decoder qualification
+
+Source inspection confirmed ignored decompression errors in BinaryData,
+ignored directory creation and write errors, and setup returning an entry
+point even after these failures. The new payload_integrity.rs module is an
+isolated candidate for bounded decompression and legacy checksum validation.
+It propagates decode failures, rejects malformed or mismatched checksums and
+rejects output exceeding its configured limit (maximum 128 MiB per entry).
+
+Seven Rust unit tests using inert bytes passed with Rust 1.75.0 and five
+exact workspace dependency versions/checksums, in a separate offline test
+library. No product executable was built or launched. The candidate module
+is intentionally not wired into the running wrapper yet. Legacy MD5 checks
+are not authentication, and the independent SHA-256 manifest audit remains
+required. Runtime error propagation, aggregate bounds, trusted manifest
+binding, path and reparse safety, concurrency and cleanup qualification are
+still open. No release admission is granted.
