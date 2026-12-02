@@ -344,3 +344,21 @@ with the 92-file laboratory subset; a new hosted run is still required.
 See CODE_SIGNING.md for the development signing policy. No signing
 provider or eligibility approval is claimed. Installation and distribution
 remain disabled.
+### Hosted package verification and native regression gate
+
+Run 46868270472 succeeded at 4c38da735e1ceec91b2faa304793324b86d445ee.
+The 92-file cabinet was extracted and verified, and the exact same cabinet
+was embedded in the blocked MSI and verified again. CAB SHA-256:
+69b38d89e8217053243cf1955d0caf623ef78e29ff9cb77917b5df0fbadf0692.
+MSI SHA-256: ac683285da8ba432a41057ef7061e6f58c31afc245d5475cc6734ec1cc544723.
+This is still an engineering-only package, not an installable release.
+
+On the elevated L98 test host, a staging fixture had incorrectly modeled
+an ordinary owner only at AccessCheck time, although Windows had created
+the objects with Administrators as default owner. The test now creates
+the verified staged file while impersonating a disposable restricted
+token with the user SID as default owner. The product DACL, admission
+and production logic are unchanged. Local targeted native tests pass:
+7 admission, 3 staging and 5 local session approval. The next hosted
+client build also runs these three test groups before packaging. Hosted
+execution of these newly integrated regression tests is pending.

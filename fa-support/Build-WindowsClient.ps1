@@ -81,7 +81,14 @@ try {
  ('"'+(Join-Path $env:CARGO_HOME 'bin/cargo.exe')+'" build --locked --release --jobs 2 -p dylib_virtual_display'),
  'if errorlevel 1 exit /b 12',
  ('"'+(Join-Path $env:CARGO_HOME 'bin/cargo.exe')+'" build --locked --release --jobs 2 --features hwcodec,vram,flutter --lib'),
- 'if errorlevel 1 exit /b 13'
+ 'if errorlevel 1 exit /b 13',
+ ('"'+(Join-Path $env:CARGO_HOME 'bin/cargo.exe')+'" test --locked --release --jobs 2 --lib --features hwcodec,vram,flutter platform::windows::fa_support_installer::admission::tests -- --test-threads=1'),
+ 'if errorlevel 1 exit /b 31',
+ ('"'+(Join-Path $env:CARGO_HOME 'bin/cargo.exe')+'" test --locked --release --jobs 2 --lib --features hwcodec,vram,flutter platform::windows::installer_files::tests -- --test-threads=1'),
+ 'if errorlevel 1 exit /b 32',
+ ('"'+(Join-Path $env:CARGO_HOME 'bin/cargo.exe')+'" test --locked --release --jobs 2 --lib --features hwcodec,vram,flutter server::connection::fa_local_approval::tests -- --test-threads=1'),
+ 'if errorlevel 1 exit /b 33',
+ 'echo NATIVE_ADMISSION_STAGING_CONSENT_TESTS_PASS'
  )
  [IO.File]::WriteAllLines($batch,$commands,[Text.Encoding]::ASCII)
  & cmd.exe /d /c $batch

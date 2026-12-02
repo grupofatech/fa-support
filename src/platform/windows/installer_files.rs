@@ -205,7 +205,7 @@ pub(super) mod tests {
             Security::{
                 AccessCheck,
                 Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT},
-                CreateRestrictedToken, CreateWellKnownSid, DuplicateToken, SecurityImpersonation,
+                CreateRestrictedToken, CreateWellKnownSid, SecurityImpersonation,
                 WinBuiltinAdministratorsSid, DACL_SECURITY_INFORMATION, DISABLE_MAX_PRIVILEGE,
                 GENERIC_MAPPING, GROUP_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
                 PRIVILEGE_SET, PSID, SECURITY_MAX_SID_SIZE, SID_AND_ATTRIBUTES, TOKEN_DUPLICATE,
@@ -278,9 +278,22 @@ pub(super) mod tests {
         let root = std::env::temp_dir().join(format!("rustdesk-staging-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root).unwrap();
         let path = root.join("input.tmp");
-        let file =
+        // A high-integrity administrator may create objects owned by the
+        // Administrators group. Model the ordinary caller at creation, not
+        // merely at AccessCheck time, so OWNER RIGHTS applies to that caller.
+        let token = ordinary_owner_token();
+        let file = {
+            use windows::Win32::Security::{ImpersonateLoggedOnUser, RevertToSelf};
+            struct Revert;
+            impl Drop for Revert {
+                fn drop(&mut self) {
+                    unsafe { RevertToSelf().expect("restore test thread identity") };
+                }
+            }
+            unsafe { ImpersonateLoggedOnUser(*token).unwrap() };
+            let _revert = Revert;
             ProtectedInstallFile::create(&path, &mut io::Cursor::new(b"rustdesk"), Some(HASH))
-                .unwrap();
+        }.expect("ordinary owner must be able to stage a verified file");
         assert_eq!(
             ordinary_owner_access(file.path()),
             (FILE_GENERIC_READ | FILE_GENERIC_EXECUTE).0
@@ -389,11 +402,37 @@ pub(super) mod tests {
             .unwrap();
         }
         let restricted = unsafe { Owned::new(restricted) };
+        // Explicitly select the user SID as default owner on the disposable
+        // test token. Never change the process token or product ACL.
+        use windows::Win32::Security::{
+            DuplicateTokenEx, GetTokenInformation, SetTokenInformation, TokenImpersonation,
+            TokenOwner, TokenUser, TOKEN_ADJUST_DEFAULT, TOKEN_IMPERSONATE, TOKEN_OWNER, TOKEN_USER,
+        };
         let mut impersonation = HANDLE::default();
         unsafe {
-            DuplicateToken(*restricted, SecurityImpersonation, &mut impersonation).unwrap();
+            DuplicateTokenEx(
+                *restricted, TOKEN_QUERY | TOKEN_IMPERSONATE | TOKEN_ADJUST_DEFAULT,
+                None, SecurityImpersonation, TokenImpersonation, &mut impersonation,
+            ).unwrap();
         }
-        unsafe { Owned::new(impersonation) }
+        let impersonation = unsafe { Owned::new(impersonation) };
+        // Aligned storage for TOKEN_USER and the maximum Windows SID.
+        let mut buffer = [0usize; 32];
+        let mut size = 0u32;
+        unsafe {
+            GetTokenInformation(
+                *impersonation, TokenUser, Some(buffer.as_mut_ptr().cast()),
+                std::mem::size_of_val(&buffer) as u32, &mut size,
+            ).unwrap();
+            assert!(size as usize >= std::mem::size_of::<TOKEN_USER>());
+            let user = &*buffer.as_ptr().cast::<TOKEN_USER>();
+            let owner = TOKEN_OWNER { Owner: user.User.Sid };
+            SetTokenInformation(
+                *impersonation, TokenOwner, (&owner as *const TOKEN_OWNER).cast(),
+                std::mem::size_of::<TOKEN_OWNER>() as u32,
+            ).unwrap();
+        }
+        impersonation
     }
 
     pub(in crate::platform::windows) fn release_copy_fixture(file: &mut ProtectedInstallFile) {
