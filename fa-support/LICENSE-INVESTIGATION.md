@@ -66,3 +66,14 @@ Posting attempts on 2026-12-02: the downstream issue endpoint returned 410
 (integration lacks access). No upstream inquiry was successfully posted.
 This document is the open tracking record. No licenses were changed.
 General installation and distribution admission remain false.
+
+## G5-57A - partial attribution follow-up (2026-12-03)
+
+The complete official Apache 2.0 text and a scoped attribution record are
+now retained in [third-party/ATTRIBUTION.md](third-party/ATTRIBUTION.md).
+The FreeRDP-derived source header is unchanged. Six tracked custom icon fonts
+were verified against their upstream blobs; their name tables do not identify
+applicable license terms. Fontello identification alone is insufficient.
+The four separate upstream repository grants remain unresolved: the public
+discussion 15801 remains unanswered and hwcodec issue 10 remains open.
+No new posting attempt or permission change was made. No release clearance.
